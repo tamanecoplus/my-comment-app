@@ -5,6 +5,7 @@
 **/vendor
 webapp/.env
 webapp/.env.*
+!webapp/.env.example
 webapp/storage/logs/*
 webapp/storage/framework/cache/*
 webapp/storage/framework/sessions/*
