@@ -1,0 +1,17 @@
+.git
+.gitignore
+.idea
+.vscode
+**/node_modules
+**/vendor
+webapp/.env
+webapp/.env.*
+webapp/storage/logs/*
+webapp/storage/framework/cache/*
+webapp/storage/framework/sessions/*
+webapp/storage/framework/views/*
+webapp/database/database.sqlite
+docker/local
+terraform/.terraform
+terraform/*.tfstate*
+terraform/tfplan

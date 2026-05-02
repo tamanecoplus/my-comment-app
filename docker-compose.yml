@@ -1,0 +1,35 @@
+services:
+  webapp:
+    container_name: webapp
+    build:
+      context: .
+      dockerfile: docker/local/webapp/Dockerfile
+    volumes:
+      - ./webapp:/var/www/webapp
+    environment:
+      TZ: Asia/Tokyo
+      VIRTUAL_HOST: mycommentapp.dev.localhost
+      VIRTUAL_PORT: 8080
+      CERT_NAME: server
+    depends_on:
+      - mysql
+
+  mysql:
+    container_name: mysql
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: myapp
+      MYSQL_USER: user4myapp
+      MYSQL_PASSWORD: pass4myapp
+      #TZ: Asia/Tokyo
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:
+
+networks:
+  default:
+    name: my_local_network
+    external: true
