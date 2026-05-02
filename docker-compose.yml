@@ -3,7 +3,8 @@ services:
     container_name: webapp
     build:
       context: .
-      dockerfile: docker/local/webapp/Dockerfile
+      dockerfile: docker/Dockerfile
+      target: local
     volumes:
       - ./webapp:/var/www/webapp
     environment:

@@ -3,7 +3,9 @@ steps:
     args:
       - build
       - -f
-      - docker/prod/webapp/Dockerfile
+      - docker/Dockerfile
+      - --target
+      - prod
       - -t
       - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:latest
       - .

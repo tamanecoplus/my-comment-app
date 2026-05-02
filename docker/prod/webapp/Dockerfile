@@ -1,7 +1,7 @@
 FROM php:8.5-fpm-alpine
 
-RUN apk add --no-cache nginx supervisor bash \
- && docker-php-ext-install pdo_mysql bcmath
+RUN apk add --no-cache nginx bash \
+ && docker-php-ext-install pdo_mysql
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/webapp
@@ -18,10 +18,9 @@ RUN composer dump-autoload --optimize \
  && chown -R www-data:www-data storage bootstrap/cache \
  && chmod -R ug+rwx storage bootstrap/cache
 
-# nginx / php-fpm / supervisor / entrypoint
-COPY docker/prod/nginx.conf      /etc/nginx/http.d/default.conf
-COPY docker/prod/supervisord.conf /etc/supervisord.conf
-COPY docker/prod/entrypoint.sh   /entrypoint.sh
+# nginx / entrypoint
+COPY docker/prod/nginx.conf    /etc/nginx/http.d/default.conf
+COPY docker/prod/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh \
  && mkdir -p /run/nginx
 
