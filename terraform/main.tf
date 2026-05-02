@@ -18,13 +18,29 @@ locals {
     { name = "APP_DEBUG",        value = "false" },
     { name = "LOG_CHANNEL",      value = "stderr" },
     { name = "DB_CONNECTION",    value = "mysql" },
-    { name = "DB_SOCKET",        value = "/cloudsql/${google_sql_database_instance.myapp.connection_name}" },
+    { name = "DB_HOST",          value = google_sql_database_instance.myapp.private_ip_address },
+    { name = "DB_PORT",          value = "3306" },
     { name = "DB_DATABASE",      value = local.db_name },
     { name = "DB_USERNAME",      value = local.db_user },
-    { name = "SESSION_DRIVER",   value = "cookie" },
-    { name = "CACHE_STORE",      value = "array" },
+    { name = "SESSION_DRIVER",   value = "redis" },
+    { name = "CACHE_STORE",      value = "redis" },
+    { name = "REDIS_CLIENT",     value = "predis" },
+    { name = "REDIS_HOST",       value = google_redis_instance.cache.host },
+    { name = "REDIS_PORT",       value = "6379" },
     { name = "QUEUE_CONNECTION", value = "sync" },
   ]
+}
+
+# -----------------------------------------------------------------------
+# Memorystore (Redis)
+# -----------------------------------------------------------------------
+resource "google_redis_instance" "cache" {
+  name           = "myapp-redis"
+  tier           = "BASIC"
+  memory_size_gb = 1
+  region         = local.region
+  redis_version  = "REDIS_7_2"
+  display_name   = "myapp Redis"
 }
 
 # -----------------------------------------------------------------------
@@ -38,12 +54,31 @@ resource "google_artifact_registry_repository" "webapp" {
 }
 
 # -----------------------------------------------------------------------
+# VPC Peering for Cloud SQL private IP
+# -----------------------------------------------------------------------
+resource "google_compute_global_address" "private_ip_range" {
+  name          = "private-ip-range"
+  purpose       = "VPC_PEERING"
+  address_type  = "INTERNAL"
+  prefix_length = 16
+  network       = "projects/${local.project}/global/networks/default"
+}
+
+resource "google_service_networking_connection" "private_vpc_connection" {
+  network                 = "projects/${local.project}/global/networks/default"
+  service                 = "servicenetworking.googleapis.com"
+  reserved_peering_ranges = [google_compute_global_address.private_ip_range.name]
+}
+
+# -----------------------------------------------------------------------
 # Cloud SQL
 # -----------------------------------------------------------------------
 resource "google_sql_database_instance" "myapp" {
   name             = local.db_instance
-  database_version = "MYSQL_8_0"
+  database_version = "MYSQL_8_4"
   region           = local.region
+
+  depends_on = [google_service_networking_connection.private_vpc_connection]
 
   settings {
     tier = "db-f1-micro"
@@ -55,6 +90,11 @@ resource "google_sql_database_instance" "myapp" {
     database_flags {
       name  = "cloudsql_iam_authentication"
       value = "on"
+    }
+
+    ip_configuration {
+      ipv4_enabled    = false
+      private_network = "projects/${local.project}/global/networks/default"
     }
   }
 
@@ -148,11 +188,12 @@ resource "google_cloud_run_v2_service" "webapp" {
       max_instance_count = 3
     }
 
-    volumes {
-      name = "cloudsql"
-      cloud_sql_instance {
-        instances = [google_sql_database_instance.myapp.connection_name]
+    vpc_access {
+      network_interfaces {
+        network    = "default"
+        subnetwork = "default"
       }
+      egress = "PRIVATE_RANGES_ONLY"
     }
 
     containers {
@@ -198,11 +239,6 @@ resource "google_cloud_run_v2_service" "webapp" {
           }
         }
       }
-
-      volume_mounts {
-        name       = "cloudsql"
-        mount_path = "/cloudsql"
-      }
     }
   }
 
@@ -235,11 +271,12 @@ resource "google_cloud_run_v2_job" "migrate" {
 
       max_retries = 1
 
-      volumes {
-        name = "cloudsql"
-        cloud_sql_instance {
-          instances = [google_sql_database_instance.myapp.connection_name]
+      vpc_access {
+        network_interfaces {
+          network    = "default"
+          subnetwork = "default"
         }
+        egress = "PRIVATE_RANGES_ONLY"
       }
 
       containers {
@@ -274,11 +311,6 @@ resource "google_cloud_run_v2_job" "migrate" {
             }
           }
         }
-
-        volume_mounts {
-          name       = "cloudsql"
-          mount_path = "/cloudsql"
-        }
       }
     }
   }
@@ -287,6 +319,11 @@ resource "google_cloud_run_v2_job" "migrate" {
 # -----------------------------------------------------------------------
 # Outputs
 # -----------------------------------------------------------------------
+output "redis_host" {
+  value       = google_redis_instance.cache.host
+  description = "Memorystore Redis のホスト IP"
+}
+
 output "service_url" {
   value       = google_cloud_run_v2_service.webapp.uri
   description = "Cloud Run サービス URL"

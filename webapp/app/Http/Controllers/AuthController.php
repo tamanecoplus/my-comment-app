@@ -42,7 +42,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (!Auth::attempt($credentials, remember: true)) {
             return back()
                 ->withErrors(['email' => 'メールアドレスまたはパスワードが正しくありません。'])
                 ->onlyInput('email');

@@ -21,10 +21,6 @@
     <label>パスワード</label>
     <input type="password" name="password" required>
 
-    <label style="flex-direction:row; display:flex; align-items:center; gap:0.4rem;">
-        <input type="checkbox" name="remember"> ログイン状態を保持する
-    </label>
-
     <div>
         <button type="submit">ログイン</button>
     </div>

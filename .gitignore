@@ -13,3 +13,4 @@ webapp/database/database.sqlite
 terraform/.terraform
 terraform/*.tfstate*
 terraform/tfplan
+.claude/settings.local.json
