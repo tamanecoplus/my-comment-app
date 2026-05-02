@@ -5,10 +5,14 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// コメント（認証不要）
+// コメント一覧（認証不要）
 Route::get('/', [CommentController::class, 'index']);
-Route::post('/post', [CommentController::class, 'store']);
-Route::delete('/post/{comment}', [CommentController::class, 'destroy']);
+
+// コメント投稿・削除（要ログイン）
+Route::middleware('auth')->group(function () {
+    Route::post('/post', [CommentController::class, 'store']);
+    Route::delete('/post/{comment}', [CommentController::class, 'destroy']);
+});
 
 // ゲストのみ
 Route::middleware('guest')->group(function () {

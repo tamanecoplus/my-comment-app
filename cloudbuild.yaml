@@ -7,14 +7,18 @@ steps:
       - --target
       - prod
       - -t
-      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:latest
+      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:$_IMAGE_TAG
       - .
   - name: gcr.io/cloud-builders/docker
     args:
       - push
-      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:latest
+      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:$_IMAGE_TAG
 images:
-  - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:latest
+  - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:$_IMAGE_TAG
+
+substitutions:
+  _IMAGE_TAG: latest  # gcloud builds submit 時に --substitutions=_IMAGE_TAG=<tag> で上書き
+
 options:
   machineType: E2_HIGHCPU_8
 timeout: 1200s
