@@ -8,12 +8,12 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/webapp
 RUN mkdir -p /run/nginx
 
+COPY docker/nginx.conf    /etc/nginx/http.d/default.conf
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 # ---- local ----
 FROM base AS local
-
-COPY docker/local/nginx/default.conf /etc/nginx/http.d/default.conf
-COPY docker/local/entrypoint.sh      /entrypoint.sh
-RUN chmod +x /entrypoint.sh
 
 EXPOSE 8080
 CMD ["/entrypoint.sh"]
@@ -32,10 +32,6 @@ RUN composer dump-autoload --optimize \
  && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
  && chown -R www-data:www-data storage bootstrap/cache \
  && chmod -R ug+rwx storage bootstrap/cache
-
-COPY docker/prod/nginx.conf    /etc/nginx/http.d/default.conf
-COPY docker/prod/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
 
 ENV PORT=8080
 EXPOSE 8080
