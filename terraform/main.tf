@@ -27,7 +27,9 @@ locals {
     { name = "REDIS_CLIENT",     value = "predis" },
     { name = "REDIS_HOST",       value = google_redis_instance.cache.host },
     { name = "REDIS_PORT",       value = "6379" },
-    { name = "QUEUE_CONNECTION", value = "sync" },
+    { name = "QUEUE_CONNECTION",  value = "sync" },
+    { name = "FILESYSTEM_DISK",   value = "gcs" },
+    { name = "GCS_BUCKET",        value = google_storage_bucket.images.name },
   ]
 }
 
@@ -314,6 +316,23 @@ resource "google_cloud_run_v2_job" "migrate" {
       }
     }
   }
+}
+
+# -----------------------------------------------------------------------
+# Cloud Storage — 画像保存バケット（US リージョン＝常時無料枠）
+# -----------------------------------------------------------------------
+resource "google_storage_bucket" "images" {
+  name                        = "${local.project}-images"
+  location                    = "US"
+  force_destroy               = false
+  public_access_prevention    = "inherited"
+  uniform_bucket_level_access = true
+}
+
+resource "google_storage_bucket_iam_member" "images_public_read" {
+  bucket = google_storage_bucket.images.name
+  role   = "roles/storage.objectViewer"
+  member = "allUsers"
 }
 
 # -----------------------------------------------------------------------

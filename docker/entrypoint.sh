@@ -7,7 +7,6 @@ sed -i "s/__PORT__/${PORT}/" /etc/nginx/http.d/default.conf
 
 cd /var/www/webapp
 
-# 本番のみ設定キャッシュを生成
 if [ "${APP_ENV}" = "production" ]; then
     php artisan config:cache || true
     php artisan route:cache  || true

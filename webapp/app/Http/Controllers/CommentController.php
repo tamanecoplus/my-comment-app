@@ -6,6 +6,7 @@ use App\Models\Comment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class CommentController extends Controller
@@ -20,12 +21,20 @@ class CommentController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'body' => ['required', 'string', 'max:1000'],
+            'body'  => ['required', 'string', 'max:1000'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,gif,webp', 'max:5120'],
         ]);
 
-        $validated['user_id'] = Auth::id();
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('comments');
+        }
 
-        Comment::create($validated);
+        Comment::create([
+            'body'       => $validated['body'],
+            'user_id'    => Auth::id(),
+            'image_path' => $imagePath,
+        ]);
 
         return redirect('/');
     }
@@ -33,6 +42,10 @@ class CommentController extends Controller
     public function destroy(Comment $comment): RedirectResponse
     {
         abort_unless($comment->user_id === Auth::id(), 403);
+
+        if ($comment->image_path) {
+            Storage::delete($comment->image_path);
+        }
 
         $comment->delete();
 

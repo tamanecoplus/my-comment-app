@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['body', 'user_id'])]
+#[Fillable(['body', 'user_id', 'image_path'])]
 class Comment extends Model
 {
     public function user(): BelongsTo
