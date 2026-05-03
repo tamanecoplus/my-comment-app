@@ -39,11 +39,12 @@ class AppServiceProvider extends ServiceProvider
                 Visibility::PUBLIC,
             );
 
-            return new FilesystemAdapter(
-                new Filesystem($adapter),
-                $adapter,
-                $config,
-            );
+            return new class(new Filesystem($adapter), $adapter, $config) extends FilesystemAdapter {
+                public function url($path): string
+                {
+                    return rtrim($this->config['url'], '/') . '/' . ltrim($path, '/');
+                }
+            };
         });
     }
 }
