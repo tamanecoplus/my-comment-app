@@ -1,18 +1,38 @@
 steps:
+  # キャッシュ用に latest を pull（初回や削除後は失敗してよい）
   - name: gcr.io/cloud-builders/docker
+    allowFailure: true
+    args:
+      - pull
+      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:latest
+
+  # --cache-from latest でレイヤーを再利用しつつビルド
+  - name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
     args:
       - build
       - -f
       - docker/Dockerfile
       - --target
       - prod
+      - --build-arg
+      - BUILDKIT_INLINE_CACHE=1
+      - --cache-from
+      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:latest
       - -t
       - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:$_IMAGE_TAG
+      - -t
+      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:latest
       - .
+
+  # タグを両方プッシュ
   - name: gcr.io/cloud-builders/docker
     args:
       - push
-      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:$_IMAGE_TAG
+      - --all-tags
+      - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp
+
 images:
   - asia-northeast1-docker.pkg.dev/$PROJECT_ID/webapp/webapp:$_IMAGE_TAG
 
