@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use League\Flysystem\Filesystem;
 use League\Flysystem\GoogleCloudStorage\GoogleCloudStorageAdapter;
+use League\Flysystem\GoogleCloudStorage\VisibilityConverter;
+use League\Flysystem\Visibility;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,7 +29,31 @@ class AppServiceProvider extends ServiceProvider
         Storage::extend('gcs', function ($app, $config) {
             $client = new StorageClient();
             $bucket = $client->bucket($config['bucket']);
-            $adapter = new GoogleCloudStorageAdapter($bucket, $config['path_prefix'] ?? '');
+
+            // Uniform Bucket-Level Access 有効のため ACL を設定しない。
+            // 公開制御はバケット IAM（allUsers: objectViewer）で行う。
+            $visibilityConverter = new class implements VisibilityConverter {
+                public function visibilityToAcl(string $visibility): string
+                {
+                    return ''; // predefinedAcl を設定しない
+                }
+
+                public function aclToVisibility(array $acl): string
+                {
+                    return Visibility::PUBLIC;
+                }
+
+                public function defaultForDirectories(): string
+                {
+                    return Visibility::PUBLIC;
+                }
+            };
+
+            $adapter = new GoogleCloudStorageAdapter(
+                $bucket,
+                $config['path_prefix'] ?? '',
+                $visibilityConverter,
+            );
 
             return new FilesystemAdapter(
                 new Filesystem($adapter, ['visibility' => $config['visibility'] ?? 'public']),
